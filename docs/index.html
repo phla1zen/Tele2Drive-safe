@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tele2drive-safe · Telegram bot drive for Windows</title>
+<meta name="description" content="Copy files in Windows Explorer and receive them in your private Telegram bot chat. No personal sign-in inside the desktop app.">
+<meta property="og:title" content="tele2drive-safe">
+<meta property="og:image" content="images/social.jpg">
+<link rel="icon" href="images/drive.ico">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><nav><a class="logo" href="#home"><img src="images/drive.ico" alt="">tele2drive-safe</a>
+<a href="#install" data-uk="Встановлення">Install</a><a href="#privacy" data-uk="Безпека">Privacy</a>
+<a data-repo href="../README.md">GitHub ↗</a><button id="lang" type="button">Українська</button></nav></header>
+<main id="home">
+<section class="hero"><img src="images/cover.png" alt="tele2drive-safe — A Windows drive for your Telegram bot" width="1774" height="887">
+<div class="actions"><a class="primary" data-download href="#install" data-uk="Завантажити для Windows ↗">Download for Windows ↗</a>
+<a href="Guide-EN.txt" id="guide" data-uk="Інструкція →">User guide →</a><small>v2.0.0 &nbsp; / &nbsp; Windows x64 &nbsp; / &nbsp; MIT</small></div></section>
+<section class="story"><div>
+<span class="hint" data-uk="РОБОТА З ФАЙЛАМИ">FILE EXPLORER</span>
+<h1 data-uk="Скопіюй файл на диск. Отримай його в чаті.">Copy to a drive. Find it in your chat.</h1>
+<p data-uk="Програма використовує твого Telegram-бота. Вона не просить номер телефону, код входу в особистий акаунт чи QR-підтвердження.">The desktop app connects as your Telegram bot. It never asks for your phone number, personal sign-in code or QR confirmation.</p>
+<p data-uk="Відео на 3 ГБ надходить двома частинами. У Провіднику це один файл. Програма збирає та перевіряє його під час завантаження.">A 3 GB video arrives as two documents. Explorer shows one file. The app joins and verifies both parts when you download it.</p>
+</div>
+<a class="shot" href="images/files.png"><img id="shot" width="1120" height="750" src="images/files.png" alt="Sample drive in the Windows app"></a>
+</section>
+<section id="install"><span class="hint" data-uk="ПЕРШИЙ ЗАПУСК">GET STARTED</span><h2 data-uk="Від встановлення до першого файлу">From setup to your first file</h2>
+<div class="steps">
+<article><b>01</b><h3 data-uk="Встанови програму">Install the app</h3>
+<p data-uk="Завантаж інсталятор у розділі Assets та звір SHA-256. Він без цифрового підпису. Для диска майстер запропонує WinFsp, якщо драйвера немає.">Get the setup EXE under Assets and verify its SHA-256. The build is unsigned. Setup offers WinFsp if the drive driver is missing.</p>
+<a data-download href="Guide-EN.txt" data-uk="Релізи ↗">Releases ↗</a></article>
+<article><b>02</b><h3 data-uk="Створи бота">Create your bot</h3><p data-uk="Надішли /newbot у @BotFather зі свого акаунта Telegram. Встав токен у програму. Надішли боту лише одноразовий код прив’язки.">Send /newbot to @BotFather from your Telegram account. Paste the token into the app. Send only the one-time pairing code to your bot.</p><a href="https://t.me/BotFather">@BotFather ↗</a></article>
+<article><b>03</b><h3 data-uk="Підключи диск">Mount the drive</h3><p data-uk="Створи каталог і код відновлення. Підключи диск. Для файлів понад 16 МіБ введи App ID та App Hash. Їх отримують на сайті Telegram після входу.">Create a catalog and recovery code. Mount the drive. For files over 16 MiB, sign in on Telegram’s website to obtain App ID and App Hash.</p><a href="https://my.telegram.org">my.telegram.org ↗</a></article>
+</div></section>
+<section id="privacy"><span class="hint" data-uk="МОДЕЛЬ ДОСТУПУ">ACCESS MODEL</span>
+<h2 data-uk="Що захищає пароль?">What does the password protect?</h2>
+<p data-uk="Локальний каталог і черга зашифровані. У Telegram видно вміст нових документів та їхні назви. Додаткового наскрізного шифрування немає. Той, хто має токен, може керувати ботом.">The local catalog and pending blocks are encrypted. New documents and filenames are visible in Telegram without extra end-to-end encryption. Anyone with the token can control your bot.</p>
+<p data-uk="Інші програми мають доступ до підключеного диска. 1 ПБ — віртуальний розмір без гарантії місця. Зберігай окремі копії файлів, каталогу та коду відновлення.">Other apps can access the mounted drive. The displayed 1 PB is virtual, with no guaranteed capacity. Keep independent backups of your files, catalog and recovery code.</p>
+<a data-security href="../SECURITY.md" data-uk="Докладно про безпеку ↗">Read the security model ↗</a></section>
+</main>
+<footer><strong>tele2drive-safe</strong><span data-uk="Незалежний проєкт за мотивами">Independent project inspired by</span> <a href="https://github.com/dimzfrantic/Tele2Drive">Tele2Drive ↗</a></footer>
+<script src="site.js"></script></body></html>

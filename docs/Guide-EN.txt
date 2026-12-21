@@ -1,0 +1,59 @@
+tele2drive-safe 2.0  •  Windows x64  •  C# / WPF
+
+Open tele2drive-safe.exe. It includes .NET and rclone. The Windows drive
+requires WinFsp 2.2 from https://winfsp.dev/rel/. Select English at the
+top right. No Python installation or command file is required.
+
+Wait for uploads and exit the old app from its tray menu. Back up your
+catalog. Select your .tgd file once, use the original bot and enter the
+catalog password. The app remembers the path after a successful login.
+Subsequent logins only require the password if Windows still has the
+token and the catalog has not moved. Forget path keeps the file intact.
+
+For a new catalog, use a dedicated bot from @BotFather via /newbot.
+Paste its token and select New catalog. Send only the one-time disk-…
+code to the private bot chat. Never post your bot token, catalog password,
+API credentials or recovery code in chat.
+
+Settings → Catalog password → Change requires your current password.
+Use at least four characters. A four-digit PIN is easy to guess. Prefer
+a long, unique password. The app does not save it for future logins.
+
+Before you forget your password, go to Settings → Password recovery →
+Create code. Keep the one-time display of the code in a password manager,
+separate from the .tgd and .tgd.recovery files. Beware of clipboard history.
+The recovery file contains a wrapped key. Forgot password? needs the code,
+the matching recovery file next to the catalog, and the original bot.
+Without prior setup, an old forgotten password cannot be reset.
+After changing or resetting your password, generate a new code and make
+a fresh backup. Older backups retain their previous passwords and codes.
+
+The bot token and the API pair are stored separately in Windows Credential
+Manager. You can remove them using Forget token and Forget keys. For files
+over 16 MiB, open Large files and connect with App ID and App Hash from
+API development tools on https://my.telegram.org. Saved keys are prefilled.
+
+Choose Mount drive to enable automatic uploads. This PC shows a virtual
+1 PB drive. This is not a guaranteed quota. Other software on the PC can
+access the drive. New files and names are visible in the private bot chat
+without additional encryption. Keep the chat messages and the catalog.
+The catalog stores metadata, not the uploaded documents themselves.
+
+With Large files connected and the queue free, temporary Telegram uploads
+can begin after the first 16 MiB while Explorer continues copying.
+Documents are posted after the local copy finishes. Large documents split
+at 2,000,000,000 bytes. Explorer displays one file. To join manually saved
+parts, select Join parts, choose .part 001 and enter the count from the
+caption. Keep original names and all parts together.
+
+Allow enough local space for the encrypted .tgd.uploads queue. Leave it
+beside the catalog. Wait for confirmation before exiting. Resume retries
+unfinished documents and may create duplicates if an acknowledgment was
+lost. Keep independent backups. Back up catalog copies the .tgd and its
+matching .recovery file when present. File deletion and overwriting
+nonempty files are disabled. Save edits under new names. Chat uploads
+made outside the app are not imported.
+
+The close button hides an open catalog in the tray. Click its icon to
+restore it or choose Exit in the tray menu or Settings after transfers
+finish. Lock catalog disconnects the drive and returns to the login page.
