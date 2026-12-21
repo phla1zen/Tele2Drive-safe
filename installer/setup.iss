@@ -1,6 +1,6 @@
 #define Name "tele2drive-safe"
 #ifndef Version
-#define Version "2.0.0"
+#define Version "2.1.2"
 #endif
 [Setup]
 AppId={{F05746D6-0C7F-478B-8767-2285B2D4D7FA}
@@ -63,9 +63,37 @@ Name: "{userdesktop}\{#Name}"; Filename: "{app}\{#Name}.exe"; Tasks: desktopicon
 Filename: "{app}\{#Name}.exe"; Description: "{cm:LaunchProgram,{#Name}}"; Flags: postinstall nowait skipifsilent
 
 [Code]
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var I: Integer;
+begin
+  Result := '';
+  for I := 1 to 150 do begin
+    if not CheckForMutexes('Tele2DriveSafeRunningF05746D6') then Exit;
+    if ExpandConstant('{param:AUTOUPDATE|0}') <> '1' then Break;
+    Sleep(100);
+  end;
+  if ActiveLanguage = 'uk' then
+    Result := 'Вийди з tele2drive-safe через меню значка в треї та повтори.'
+  else
+    Result := 'Exit tele2drive-safe from its tray menu and try again.';
+end;
+
+procedure RemoveLegacyHelper(const FileName: String);
+begin
+  try
+    if FileExists(FileName) and (CompareText(GetSHA256OfFile(FileName),
+      'a85e45ea173c71fba29698c784a2af6173a3baafc522e67b409c3de6c4ad80c7') = 0) then
+      DeleteFile(FileName);
+  except
+    Log('Legacy helper cleanup skipped');
+  end;
+end;
+
 procedure InitializeWizard;
 begin
-  WizardForm.WelcomeLabel2.Caption := CustomMessage('Intro');
+  WizardForm.WelcomeLabel2.Caption := CustomMessage('Intro') + #13#10#13#10 +
+    'WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos' + #13#10 +
+    'https://github.com/winfsp/winfsp';
 end;
 
 function NeedsDriver: Boolean;
@@ -74,12 +102,16 @@ begin
   Result := not WizardSilent;
   if RegQueryStringValue(HKLM32, 'SOFTWARE\WinFsp', 'InstallDir', Dir) or
      RegQueryStringValue(HKLM64, 'SOFTWARE\WinFsp', 'InstallDir', Dir) then
-    if FileExists(AddBackslash(Dir) + 'bin\winfsp-x64.dll') then Result := False;
+    if FileExists(AddBackslash(Dir) + 'bin\winfsp-x64.dll') and FileExists(AddBackslash(Dir) + 'bin\winfsp-msil.dll') then Result := False;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 var Status: Integer;
 begin
+  if CurStep = ssPostInstall then begin
+    RemoveLegacyHelper(ExpandConstant('{app}\rclone.exe'));
+    RemoveLegacyHelper(ExpandConstant('{localappdata}\SviiDysk\tools\1.76.1\rclone.exe'));
+  end;
   if (CurStep = ssPostInstall) and WizardIsTaskSelected('winfsp') and NeedsDriver then begin
     if not Exec(ExpandConstant('{sys}\msiexec.exe'), ExpandConstant('/i "{tmp}\winfsp-2.2.26323.msi" /norestart'), '', SW_SHOW, ewWaitUntilTerminated, Status) or
       ((Status <> 0) and (Status <> 3010)) then MsgBox(CustomMessage('DriverError'), mbInformation, MB_OK);

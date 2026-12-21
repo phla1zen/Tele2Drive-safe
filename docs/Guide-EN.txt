@@ -1,6 +1,6 @@
-tele2drive-safe 2.0  •  Windows x64  •  C# / WPF
+﻿tele2drive-safe 2.1.2  •  Windows x64  •  C# / WPF
 
-Open tele2drive-safe.exe. It includes .NET and rclone. The Windows drive
+Open tele2drive-safe.exe. It includes .NET. The Windows drive
 requires WinFsp 2.2 from https://winfsp.dev/rel/. Select English at the
 top right. No Python installation or command file is required.
 
@@ -31,7 +31,7 @@ a fresh backup. Older backups retain their previous passwords and codes.
 The bot token and the API pair are stored separately in Windows Credential
 Manager. You can remove them using Forget token and Forget keys. For files
 over 16 MiB, open Large files and connect with App ID and App Hash from
-API development tools on https://my.telegram.org. Saved keys are prefilled.
+API development tools on https://my.telegram.org. Saved keys reconnect automatically at unlock.
 
 Choose Mount drive to enable automatic uploads. This PC shows a virtual
 1 PB drive. This is not a guaranteed quota. Other software on the PC can
@@ -57,3 +57,28 @@ made outside the app are not imported.
 The close button hides an open catalog in the tray. Click its icon to
 restore it or choose Exit in the tray menu or Settings after transfers
 finish. Lock catalog disconnects the drive and returns to the login page.
+
+Toggle Dark in the title bar or Settings. The app remembers your choice.
+Double-click a video or select Open to play it through the mounted drive.
+Players see one file across Telegram parts. Other formats can be saved to
+the PC. Reading requires network access to Telegram.
+Copy one file at a time. The drive waits for publication confirmation.
+Explorer percentages may pause during this step. If a copy fails, check
+the queue and use Resume before copying again.
+
+VIDEO PLAYBACK
+
+Open a video in Explorer or use Open in the app to buffer both ends
+before starting your default player. Check that Large files is connected.
+New uploads over 16 MiB support verified 512 KiB reads. Earlier uploads
+keep their original blocks of up to 16 MiB and may take longer to open.
+Use Open with in Explorer if your player does not support the codec.
+
+UPDATES
+
+The Windows installer enables automatic updates by default. The app checks https://github.com/phla1zen/Tele2Drive-safe/releases at startup and every six hours while running. It downloads a newer stable Windows x64 installer in the background and checks its size, SHA-256 and the publisher signature in SHA256SUMS.txt. It installs on Exit. Closing an unlocked window sends the app to the tray. Open the app again after installation.
+
+Use Updates in the title bar for a manual check or Settings → Automatic updates to disable automatic checks and installation. Use the installer once to upgrade from 2.1.1 or earlier. Updates replace program files and preserve catalogs, preferences and pending uploads.
+
+WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos
+https://github.com/winfsp/winfsp

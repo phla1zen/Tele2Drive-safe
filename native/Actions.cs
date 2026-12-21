@@ -43,6 +43,27 @@ sealed partial class MainWindow {
         if(Confirm(L($"Надіслати чергу боту @{cloud.Name}? Вміст нових файлів буде видно в чаті.",$"Send queued files to @{cloud.Name}? Their contents will be visible in chat.")))vault.Resume();
         return Task.CompletedTask;
     }
+    async Task OpenFile(){
+        if(table.SelectedItem is not ListBoxItem row||!vault.Data.items.TryGetValue((string)row.Tag,out var item))
+            throw new Notice(L("Вибери файл зі списку.","Select a file from the list."));
+        var name=(string)row.Tag;
+        if(item.dir){folder=name;query="";Dashboard();return;}
+        Vault.Valid(name);
+        string[] supported=[".txt",".log",".pdf",".jpg",".jpeg",".png",".webp",".gif",".bmp",".tiff",".heic",
+            ".mp4",".avi",".webm",".mov",".mkv",".m4v",".wmv",".mp3",".wav",".flac",".opus",".ogg",".m4a",".aac",".docx",".xlsx",".pptx"];
+        if(!supported.Contains(Path.GetExtension(name),StringComparer.OrdinalIgnoreCase)){
+            await Download();return;
+        }
+        if(drive==null)await Toggle();
+        if(drive?.Letter==null)return;
+        if(Path.GetExtension(name).ToLowerInvariant() is ".mp4" or ".avi" or ".webm" or ".mov" or ".mkv" or ".m4v" or ".wmv"){
+            Say(L("Буферизація відео…","Buffering video…"));
+            await vault.PrepareVideo(item);
+        }
+        var path=Path.GetFullPath(drive.Letter+name.Replace('/','\\'));
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path){UseShellExecute=true,Verb="open"});
+        Say("");
+    }
     async Task Download(){
         Say("");
         if(table.SelectedItem is not ListBoxItem row||!vault.Data.items.TryGetValue((string)row.Tag,out var item))

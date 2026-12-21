@@ -43,6 +43,7 @@ sealed partial class MainWindow {
             var tools=head.At(Stack(true),1);
             tools.VerticalAlignment=VerticalAlignment.Center;
             tools.Add(Btn(L("Нова папка","New folder"),()=>Run(Mkdir),"\uE8F4","line").Pad(0,0,8));
+            tools.Add(Btn(L("Відкрити","Open"),()=>Run(OpenFile),"\uE8A7","line").Pad(0,0,8));
             tools.Add(Btn(L("Зберегти на ПК","Download"),()=>Run(Download),"\uE896","main"));
         }else head.At(Btn(L("Копія каталогу","Back up catalog"),()=>Run(Backup),"\uE74E","line"),1);
         var status=area.At(Stack().Pad(0,12,0),0,2);
@@ -64,15 +65,22 @@ sealed partial class MainWindow {
                 text.Add(Txt(label,15,Ink,true));text.Add(Txt(descr,13,Gray,false,true).Pad(0,4));
                 r.At(Btn(action,fn,"","line",36),2);p.Add(Box(r,White,14,16,Line).Pad(0,0,0,10));
             }
+            Row(L("Автооновлення","Automatic updates"),autoUpdates?
+                L("GitHub перевіряється під час запуску й кожні 6 годин. Встановлення після виходу.","Check GitHub at startup and every 6 hours. Install on exit."):
+                L("Для ручної перевірки натисни «Оновлення» вгорі.","Click Updates in the title bar to check manually."),
+                "\uE895",autoUpdates?L("Вимкнути","Turn off"):L("Увімкнути","Turn on"),ToggleUpdates);
             Row(L("Пароль каталогу","Catalog password"),L("Зміни пароль без повторного завантаження файлів.","Change the password without uploading files again."),"\uE72E",L("Змінити","Change"),()=>Run(ChangePassword));
             Row(L("Відновлення доступу","Password recovery"),vault.CanRecover?L("Файл .recovery створено. Код зберігай окремо.","Recovery file created. Keep the code separately."):L("Створи код зараз, щоб скинути забутий пароль.","Create a code now to reset a forgotten password."),"\uE8D7",L("Створити код","Create code"),()=>Run(RecoveryCode));
             Row(L("Великі файли","Large files"),cloud.Large?L("Підключено. Документи до 2 ГБ кожен.","Connected. Up to 2 GB per document."):L("Збережені App ID та App Hash можна підставити з Windows.","Use App ID and App Hash from Windows."),"\uE898",L("Керувати","Manage"),()=>Run(Large));
+            Row(L("Тема","Appearance"),Dark?L("Темна","Dark"):L("Світла","Light"),"\uE706",Dark?L("Світла","Light"):L("Темна","Dark"),Theme);
             Row(L("Мова інтерфейсу","Interface language"),L("Українська","English"),"\uE774",L("English","Українська"),Switch);
             Row(L("Завершити роботу","Exit application"),L("Відключити диск і вийти з програми.","Disconnect the drive and exit the app."),"\uE7E8",L("Вийти","Exit"),()=>Run(()=>SignOut(true)));
+            p.Add(Txt("WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos",12,Gray,false,true).Pad(6,8));
+            p.Add(Btn("https://github.com/winfsp/winfsp",()=>Process.Start(new ProcessStartInfo("https://github.com/winfsp/winfsp"){UseShellExecute=true}),"","flat",32)).HorizontalAlignment=HorizontalAlignment.Left;
         }else{
             var center=area.At(GridOf("*","a,a,*"),0,1);
             var disk=GridOf("a,*,a");
-            disk.At(Mark("\uEDA2",White,Blue,46).Pad(0,0,15));
+            disk.At(Mark("\uEDA2",White,Accent,46).Pad(0,0,15));
             var text=disk.At(Stack().Pad(0,0,9),1);text.VerticalAlignment=VerticalAlignment.Center;
             driveName=text.Add(Txt("",16,Ink,true));driveHint=text.Add(Txt("",13,Gray).Pad(0,3));
             mountBtn=disk.At(Btn("",()=>Run(Toggle),"","soft"),2);
@@ -84,7 +92,7 @@ sealed partial class MainWindow {
             }
             var search=Editor(new TextBox{Text=query,FontSize=14});search.Height=34;
             var find=Field(search,"\uE721",Btn("",()=>search.Clear(),"\uE894","flat",28));
-            find.Background=B(White);find.ToolTip=L("Пошук за назвою","Search by name");
+            find.Background=B(Surface);find.ToolTip=L("Пошук за назвою","Search by name");
             var hint=Txt(L("Пошук за назвою","Search by name"),13,Gray);hint.IsHitTestVisible=false;
             ((Grid)find.Child).At(hint,1);
             hint.Visibility=query==""?Visibility.Visible:Visibility.Collapsed;
@@ -100,8 +108,8 @@ sealed partial class MainWindow {
                 HorizontalContentAlignment=HorizontalAlignment.Stretch},0,1);
             ScrollViewer.SetHorizontalScrollBarVisibility(table,ScrollBarVisibility.Disabled);
             VirtualizingPanel.SetIsVirtualizing(table,true);
-            table.MouseDoubleClick+=(_,_)=>{if(table.SelectedItem!=null)Run(Download);};
-            table.KeyDown+=(_,e)=>{if(e.Key==Key.Enter)Run(Download);};
+            table.MouseDoubleClick+=(_,_)=>{if(table.SelectedItem!=null)Run(OpenFile);};
+            table.KeyDown+=(_,e)=>{if(e.Key==Key.Enter)Run(OpenFile);};
             empty=content.At(Stack(),0,1);empty.VerticalAlignment=VerticalAlignment.Center;empty.IsHitTestVisible=false;
             center.At(Box(content,White,14,3,Line),0,2);
             ListFiles();UpdateDisk();
@@ -109,6 +117,17 @@ sealed partial class MainWindow {
         TickStatus();
         if(view==0&&!vault.CanRecover)Say(L("Створи код відновлення в налаштуваннях, поки пам’ятаєш пароль.","Create a recovery code in Settings while you know your password."));
     }
+    static readonly ControlTemplate DarkRow=(ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
+        <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="ListBoxItem">
+          <Border Name="row" CornerRadius="7" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+            <ContentPresenter/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="row" Property="Background" Value="#213859"/></Trigger>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="row" Property="Background" Value="#285085"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+        """);
     void ListFiles(){
         if(view==2||table==null)return;
         string sel=(table.SelectedItem as ListBoxItem)?.Tag as string;
@@ -139,6 +158,10 @@ sealed partial class MainWindow {
             row.At(Txt(f.dir?L("Папка","Folder"):Size(f.size),13,Gray),1);
             row.At(Txt(DateTimeOffset.FromUnixTimeSeconds(f.time).LocalDateTime.ToString("dd.MM.yy   HH:mm"),13,Gray),2);
             var item=new ListBoxItem{Tag=path,Content=row,HorizontalContentAlignment=HorizontalAlignment.Stretch,Padding=new(14,0,9,0)};
+            if(Dark){
+                item.Template=DarkRow;
+                item.Background=B("Transparent");
+            }
             table.Items.Add(item);if(sel==path)table.SelectedItem=item;
         }
     }
@@ -164,7 +187,9 @@ sealed partial class MainWindow {
             L("Черга порожня","Queue empty")+"    ·    "+(cloud.Large?L("Великі файли підключено","Large files connected"):L("Для файлів понад 16 МіБ підключи «Великі файли»","Connect Large files for files over 16 MiB"));
         transfer.Text=text;transfer.ToolTip=text;transfer.Foreground=B(paused?Amber:Ink);
         progress.Visibility=vault.Writing||vault.Sending?Visibility.Visible:Visibility.Collapsed;
-        progress.IsIndeterminate=vault.Writing||(vault.Sending&&vault.Percent==0);progress.Value=vault.Percent;
+        long expected=Interlocked.Read(ref vault.Expected);
+        progress.IsIndeterminate=vault.Writing?expected<=0:vault.Sending&&vault.Percent==0;
+        progress.Value=vault.Writing&&expected>0?Math.Min(99,100d*vault.Sent/expected):vault.Percent;
     }
     void Tick(){
         if(opening||vault==null)return;

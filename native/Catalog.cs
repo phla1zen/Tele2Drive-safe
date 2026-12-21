@@ -238,6 +238,7 @@ sealed partial class Vault:IDisposable {
     }
     public void Dispose(){
         if(key!=null)CryptographicOperations.ZeroMemory(key);
+        lock(cacheLock){closed=true;blocks.Clear();fifo.Clear();cachedBytes=0;}
         guard?.Dispose();
     }
 }

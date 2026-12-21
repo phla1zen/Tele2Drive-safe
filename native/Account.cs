@@ -30,7 +30,7 @@ sealed partial class MainWindow {
         var bottom=hero.At(Stack(true).Pad(35,0,20,28),0,2);
         bottom.Add(Glyph("\uE72E",15,"#8DBBF8"));
         bottom.Add(Txt(L("Пароль не зберігається","Your password is never saved"),13,"#BAD0F4").Pad(9));
-        var right=split.At(GridOf("*","*,a"),1);right.Background=B(White);
+        var right=split.At(GridOf("*","*,a"),1);right.Background=B(Surface);
         var sv=right.At(new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalContentAlignment=VerticalAlignment.Center});
         var p=Stack().Pad(36,18,36,8);p.MaxWidth=430;p.VerticalAlignment=VerticalAlignment.Center;sv.Content=p;
         bool known=HasPath,needBot=alwaysToken||string.IsNullOrWhiteSpace(token);
@@ -95,7 +95,7 @@ sealed partial class MainWindow {
         TextBlock feedback;
         public Form(MainWindow owner,string heading,string note,string icon="\uE72E"){
             Win=new Window{Title=Brand,Owner=owner,Width=474,MaxHeight=SystemParameters.WorkArea.Height-28,SizeToContent=SizeToContent.Height,
-                Background=B(White),WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize,ShowInTaskbar=false,
+                Background=B(Surface),WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize,ShowInTaskbar=false,
                 FontFamily=owner.FontFamily};
             Body=Stack().Pad(28,22,28,23);
             Win.Content=new ScrollViewer{VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Content=Body};
@@ -167,6 +167,13 @@ sealed partial class MainWindow {
         string problem=null;
         try{Pref.Put("last-catalog.txt",catalog);Pref.Save(Pref.Token,t);}
         catch{problem=L("Windows не зберегла шлях або токен.","Windows could not remember the path or token.");}
+        try{
+            var api=Pref.Secret(Pref.Api);
+            if(api!=""){
+                Say(L("Відновлюю підключення великих файлів…","Reconnecting Large files…"));
+                await Task.Run(()=>bot.Connect(api));
+            }
+        }catch{problem=L("Не вдалося відновити підключення. Повтори у «Великі файли».","Reconnect failed. Retry in Large files.");}
         Dashboard();
         if(problem!=null)Say(problem,true);
     }

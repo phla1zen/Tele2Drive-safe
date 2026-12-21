@@ -10,7 +10,27 @@
 
 ## How it works
 
-Select **Mount drive** and open **This PC**. Drag a video onto the new drive. With **Large files** connected and the queue free, the first 16 MiB can start uploading while Explorer copies the rest. A 3 GB video arrives as two documents, `.part 001` and `.part 002`. Explorer still shows one video. Download it through the app to reassemble and verify it.
+Select **Mount drive** and open **This PC**. Drag a video onto the new drive. With **Large files** connected and the queue free, the first 16 MiB can start uploading while Explorer copies the rest. A 3 GB video arrives as two documents, `.part 001` and `.part 002`. Explorer still shows one video. Double-click it in Explorer or choose **Open** to start playback. Seeking across the parts works through the mounted drive. **Download** saves a verified copy on your PC.
+
+## Updates in 2.1.2
+
+The Windows installer enables automatic updates by default. The app checks [phla1zen/Tele2Drive-safe releases](https://github.com/phla1zen/Tele2Drive-safe/releases) at startup and every six hours while running. It downloads a newer stable Windows x64 installer in the background and checks its size, SHA-256 and the publisher signature in SHA256SUMS.txt. It installs on **Exit**. Closing an unlocked window sends the app to the tray. Open the app again after installation.
+
+Use **Updates** in the title bar for a manual check or **Settings → Automatic updates** to disable automatic checks and installation. Use the installer once to upgrade from 2.1.1 or earlier. Updates replace program files and preserve catalogs, preferences and pending uploads.
+
+## Video playback in 2.1.1
+
+- Start playback and seek through a mounted Windows drive with smaller verified reads. Documents over 16 MiB uploaded since 2.1.1 carry SHA-256 hashes for each 512 KiB range in the encrypted catalog.
+- Use **Open** in the app to buffer the beginning and end of a video before starting your default player. This also works on existing catalogs. Earlier uploads keep their original 16 MiB verification blocks and can take longer to open.
+- Unrelated reads can run concurrently. Repeated requests for the same range share one transfer. The app retries an expired Telegram file reference once.
+
+## Drive settings
+
+- Choose **Dark** in the title bar or Settings. [Preview the dark theme](docs/images/dark.png).
+- The **Large files** feature reconnects after unlock using saved credentials. Use **Forget keys** to stop future reconnections.
+- Copy new files one at a time. The drive waits for publication before finishing a Windows copy. Explorer may pause at the end. If the network fails, check Transfers before retrying.
+
+## Everyday use
 
 - Close the window to keep transfers running in the Windows tray.
 - Search the current folder, watch the queue and resume interrupted uploads.
@@ -21,7 +41,7 @@ Select **Mount drive** and open **This PC**. Drag a video onto the new drive. Wi
 
 ## Install and connect
 
-1. Open [Releases](../../releases) and download `tele2drive-safe-Setup-2.0.0-x64.exe` from the release assets. Use Windows 10 build 19041 or newer on x64. The installer includes .NET and rclone. No Python or command window is required.
+1. Open [Releases](../../releases) and download `tele2drive-safe-Setup-2.1.2-x64.exe` from the release assets. Use Windows 10 build 19041 or newer on x64. The installer includes .NET. No Python or command window is required.
 2. If [WinFsp](https://github.com/winfsp/winfsp/releases/tag/v2.2) is missing, the installer offers to download its official driver for drive mounting. Windows may ask for administrator approval for the driver. The app itself installs for the current user.
 3. In Telegram, send `/newbot` to [@BotFather](https://t.me/BotFather). Use a dedicated bot. Paste its token into the app and choose **New catalog**. Send only the one-time `disk-…` pairing code to your bot in a private chat.
 4. Save the `.tgd` catalog outside the installation folder. Choose a long, unique password. In **Settings → Password recovery**, create a code and keep it separately. Back up the catalog and its `.recovery` file.
@@ -51,3 +71,5 @@ Inspired by [Tele2Drive](https://github.com/dimzfrantic/Tele2Drive), which mount
 The installer is unsigned. Windows may display a publisher warning. Check the release checksum and source before installing. Local tests covered a real WinFsp mount with a simulated Telegram service. Live Telegram delivery and fresh driver installation still need independent verification.
 
 [MIT license](LICENSE) for the project code · [Third-party licenses](licenses/ThirdParty.txt) · [Release notes](CHANGELOG.md)
+
+[WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos](https://github.com/winfsp/winfsp)

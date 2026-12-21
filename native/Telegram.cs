@@ -61,7 +61,7 @@ sealed class Telegram:ICloud {
         var a=api.Split(':');
         if(a.Length!=2||!int.TryParse(a[0],out var n)||n<=0||!Regex.IsMatch(a[1],"^[a-fA-F0-9]{32}$"))
             throw new Notice(L("Перевір App ID та App Hash.","Check your App ID and App Hash."));
-        var next=new Client(k=>k switch{"api_id"=>a[0],"api_hash"=>a[1],"bot_token"=>token,"device_model"=>Brand,"app_version"=>"2.0",_=>null},new MemoryStream());
+        var next=new Client(k=>k switch{"api_id"=>a[0],"api_hash"=>a[1],"bot_token"=>token,"device_model"=>Brand,"app_version"=>"2.1.2",_=>null},new MemoryStream());
         try{
             var who=await next.LoginBotIfNeeded(token).WaitAsync(TimeSpan.FromSeconds(60));
             if(who.id!=Id||!who.IsBot)throw new Notice(L("Не вдалося підтвердити бота.","Could not verify the bot."));
@@ -95,23 +95,51 @@ sealed class Telegram:ICloud {
     }
     public async Task<(int mid,long doc)> Publish(long owner,string name,string caption,long id,int count,long size){
         var input=new InputFileBig{id=id,name=name,parts=count};
-        var msg=await Api.SendMediaAsync(new InputPeerUser(owner,0),caption,input,"application/octet-stream");
+        var msg=await Api.SendMediaAsync(new InputPeerUser(owner,0),caption,input,"application/octet-stream").WaitAsync(TimeSpan.FromMinutes(3));
         if(msg.peer_id.ID!=owner||msg.media is not MessageMediaDocument {document:Document d}||d.size!=size)throw new InvalidDataException();
         return (msg.id,d.id);
     }
+    // A single video may span thousands of requests. Resolve each document
+    // once per short interval, refreshing sooner if Telegram expires the reference.
+    readonly SemaphoreSlim resolveLock=new(1);
+    sealed record Source(Client Session,Document Doc,long Until);
+    readonly Dictionary<(long Owner,int Mid),Source> sources=new();
+    async Task<Document> Resolve(long owner,int mid,long doc,long size,Document expired){
+        await resolveLock.WaitAsync();
+        try{
+            var key=(owner,mid);
+            var session=Api;
+            if(sources.TryGetValue(key,out var src)&&src.Session==session&&src.Until>Environment.TickCount64&&
+               src.Doc!=expired&&src.Doc.id==doc&&src.Doc.size==size)return src.Doc;
+            var messages=await session.Messages_GetMessages([new InputMessageID{id=mid}]).WaitAsync(TimeSpan.FromSeconds(30));
+            if(messages.Messages.FirstOrDefault() is not TL.Message m||m.peer_id.ID!=owner||m.id!=mid||
+               m.media is not MessageMediaDocument {document:Document d}||d.id!=doc||d.size!=size)
+                throw new Notice(L("Документ змінено або видалено в Telegram.","Telegram document changed or missing."));
+            if(sources.Count>=8)sources.Remove(sources.MinBy(k=>k.Value.Until).Key);
+            sources[key]=new(session,d,Environment.TickCount64+120000);
+            return d;
+        }finally{resolveLock.Release();}
+    }
     public async Task<byte[]> Read(long owner,int mid,long doc,long size,long offset,int length){
-        var messages=await Api.Messages_GetMessages([new InputMessageID{id=mid}]);
-        if(messages.Messages.FirstOrDefault() is not TL.Message m||m.peer_id.ID!=owner||
-           m.media is not MessageMediaDocument {document:Document d}||d.id!=doc||d.size!=size)
-            throw new Notice(L("Документ змінено або видалено в Telegram.","Telegram document changed or missing."));
-        var location=new InputDocumentFileLocation{id=d.id,access_hash=d.access_hash,file_reference=d.file_reference,thumb_size=""};
-        var dc=await Api.GetClientForDC(d.dc_id);
-        using var stream=new MemoryStream(length);
-        while(stream.Length<length){
-            if(await dc.Upload_GetFile(location,offset+stream.Length,524288) is not Upload_File chunk||chunk.bytes.Length==0)throw new InvalidDataException();
-            stream.Write(chunk.bytes,0,Math.Min(length-(int)stream.Length,chunk.bytes.Length));
+        var document=await Resolve(owner,mid,doc,size,null);
+        try{return await ReadDocument(document,offset,length);}
+        catch(RpcException ex) when(ex.Message.Contains("FILE_REFERENCE",StringComparison.OrdinalIgnoreCase)){
+            document=await Resolve(owner,mid,doc,size,document);
+            return await ReadDocument(document,offset,length);
         }
-        return stream.ToArray();
+    }
+    async Task<byte[]> ReadDocument(Document d,long offset,int length){
+        var location=new InputDocumentFileLocation{id=d.id,access_hash=d.access_hash,file_reference=d.file_reference,thumb_size=""};
+        var dc=await Api.GetClientForDC(d.dc_id).WaitAsync(TimeSpan.FromSeconds(30));
+        var bytes=new byte[length];
+        const int chunkSize=524288;
+        await Parallel.ForEachAsync(Enumerable.Range(0,(length+chunkSize-1)/chunkSize),new ParallelOptions{MaxDegreeOfParallelism=4},async(i,ct)=>{
+            int start=i*chunkSize,needed=Math.Min(chunkSize,length-start);
+            var response=await dc.Upload_GetFile(location,offset+start,chunkSize).WaitAsync(TimeSpan.FromMinutes(2),ct);
+            if(response is not Upload_File chunk||chunk.bytes.Length<needed)throw new InvalidDataException();
+            chunk.bytes.AsSpan(0,needed).CopyTo(bytes.AsSpan(start));
+        });
+        return bytes;
     }
     public void Dispose(){mt?.Dispose();client.Dispose();}
 }

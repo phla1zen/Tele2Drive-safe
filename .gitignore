@@ -1,0 +1,34 @@
+# Build outputs and local dependencies
+**/bin/
+**/obj/
+artifacts/
+release/
+rclone.exe
+*.msi
+*.exe
+*.pdb
+*.user
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+# Catalogs, queues, local preferences and credentials
+*.tgd
+*.tgd.*
+*.recovery
+*.uploads/
+*.session*
+*.log
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+last-catalog.txt
+language.txt
+theme.txt
+updates.txt
+*.partial
+test-preferences/
+appsettings.*.json

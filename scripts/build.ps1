@@ -1,5 +1,5 @@
 # Run in PowerShell 7 on Windows x64 with the SDK from global.json.
-param([string]$Iscc = '',[switch]$AppOnly,[switch]$Offline)
+param([string]$Iscc = '',[switch]$AppOnly,[switch]$Offline,[switch]$SignUpdate)
 $ErrorActionPreference='Stop'
 Set-StrictMode -Version Latest
 $root=Split-Path $PSScriptRoot -Parent
@@ -18,12 +18,9 @@ try {
     }
     Assert-Digest $file $hash
   }
-  if(!(Test-Path rclone.exe)){
-    Get-Pinned 'https://downloads.rclone.org/v1.76.1/rclone-v1.76.1-windows-amd64.zip' 'artifacts/rclone.zip' 'dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8'
-    Expand-Archive artifacts/rclone.zip artifacts/rclone -Force
-    Copy-Item 'artifacts/rclone/rclone-v1.76.1-windows-amd64/rclone.exe' 'rclone.exe'
-  }
-  Assert-Digest 'rclone.exe' 'a85e45ea173c71fba29698c784a2af6173a3baafc522e67b409c3de6c4ad80c7'
+  $binding=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'WinFsp/bin/winfsp-msil.dll'
+  if(Test-Path 'artifacts/ref/winfsp-msil.dll'){$binding='artifacts/ref/winfsp-msil.dll'}
+  Assert-Digest $binding 'ffbf43da5ebe957d0eaa3b8430048282241e3061bf306d3f2d51b5662ebe32a2'
   if(!$Offline){
     dotnet restore native/Drive.csproj --locked-mode --source https://api.nuget.org/v3/index.json
     if($LASTEXITCODE){throw 'Restore failed'}
@@ -44,4 +41,6 @@ try {
   $digest=(Get-FileHash "release/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
   "$digest  $name" | Set-Content release/SHA256SUMS.txt -Encoding ascii
   Write-Output "release/$name $digest"
+  if($SignUpdate){ & "$PSScriptRoot/sign-update.ps1" }
+  else { Write-Warning 'Manual installation only. Publisher builds need -SignUpdate for automatic installation.' }
 } finally {Pop-Location}

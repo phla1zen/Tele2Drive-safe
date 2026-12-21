@@ -12,12 +12,19 @@ namespace TeleDrive;
 
 class Program {
     [STAThread] public static int Main(string[] args){
+        System.Runtime.Loader.AssemblyLoadContext.Default.Resolving+=(context,name)=>{
+            if(name.Name!="winfsp-msil")return null;
+            var dir=Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\WinFsp","InstallDir",null) as string
+                ??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),"WinFsp");
+            return context.LoadFromAssemblyPath(Path.Combine(dir,"bin","winfsp-msil.dll"));
+        };
         WTelegram.Helpers.Log=(_,_)=>{};
 #if DEBUG
-        if(args.Contains("--test")||args.Contains("--preview")){
+        if(args.Contains("--update-test")||args.Contains("--release-probe")||args.Contains("--test")||args.Contains("--preview")||args.Contains("--video-test")){
             var temp=Path.Combine(Path.GetTempPath(),"tele2drive-demo-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(temp);Environment.CurrentDirectory=temp;
         }
+        if(args.Contains("--update-test")||args.Contains("--release-probe"))return UpdateTests.Run(args.Contains("--release-probe")).GetAwaiter().GetResult();
         if(args.Contains("--test"))return Check.Test().GetAwaiter().GetResult();
         Pref.Root=Path.Combine(Environment.CurrentDirectory,"test-preferences");
         Pref.Test=true;
@@ -30,6 +37,17 @@ class Program {
             e.Handled=true;MessageBox.Show(Error(e.Exception),Brand);
         };
         English=Pref.Get("language.txt")=="en";
+        Dark=Pref.Get("theme.txt")=="dark";
+#if DEBUG
+        if(args.Contains("--video-test")){
+            app.ShutdownMode=ShutdownMode.OnExplicitShutdown;
+            app.Startup+=async(_,_)=>app.Shutdown(await Check.Video());
+            return app.Run();
+        }
+#endif
+#if !DEBUG
+        using var running=new Mutex(false,"Tele2DriveSafeRunningF05746D6");
+#endif
         var w=new MainWindow();
 #if DEBUG
         if(args.Contains("--preview"))w.Loaded+=async(_,_)=>await w.Preview();
@@ -39,7 +57,18 @@ class Program {
 }
 static class UI {
     public const string Ink="#172744",Gray="#5E708D",Blue="#2563EB",Light="#EFF5FF",Bg="#F5F8FD",Line="#E2E9F4",White="#FFFFFF",Navy="#102448",Green="#008665",Amber="#AC560D";
+    public static bool Dark;
+    public static string Surface=>Dark?"#192841":White;
+    public static string Accent=>Dark?"#2363D9":Blue;
     public static SolidColorBrush B(string s){
+        if(Dark)s=s switch{
+            Ink=>"#F1F5FF",Gray=>"#AABDD8",Blue=>"#89B9FF",Bg=>"#0D182B",Light=>"#213B60",Line=>"#304560",
+            Amber=>"#F8BB75",Green=>"#46DAC1","#E8F1FF"=>"#172F51","#DCEAFF"=>"#2A4770","#CCD7E8"=>"#2F4665",
+            "#E2EBF9"=>"#334866","#FFF0F0"=>"#4C2831","#B43842"=>"#FF9DAB",
+            "#B87A10"=>"#FFD17A","#FFF2D8"=>"#483924","#7244CF"=>"#BFA2FF","#F0E9FF"=>"#352D59",
+            "#E1F7EF"=>"#153E40","#CB4256"=>"#FF91A0","#FDE7EC"=>"#502A3C","#AD418C"=>"#F0A1D7","#FFECF9"=>"#472B4C",
+            "#132A50"=>"#10213C","#0B1935"=>"#081225",_=>s
+        };
         var b=new SolidColorBrush((Color)ColorConverter.ConvertFromString(s));b.Freeze();return b;
     }
     public static LinearGradientBrush Gradient(string a,string b,double angle=45)=>new(B(a).Color,B(b).Color,angle);
@@ -61,7 +90,7 @@ static class UI {
         var e=Txt(symbol,size,color);e.FontFamily=new("Segoe Fluent Icons, Segoe MDL2 Assets");return e;
     }
     public static Border Box(UIElement child,string fill=White,double radius=14,double padding=0,string border=null){
-        return new(){Child=child,Background=B(fill),CornerRadius=new(radius),Padding=new(padding),
+        return new(){Child=child,Background=B(fill==White?Surface:fill),CornerRadius=new(radius),Padding=new(padding),
                      BorderThickness=new(border==null?0:1),BorderBrush=border==null?null:B(border)};
     }
     public static Border Rule()=>new(){Height=1,Background=B(Line)};
@@ -82,7 +111,7 @@ static class UI {
         </ControlTemplate>
         """);
     public static Button Btn(string title,Action action,string icon="",string style="soft",double h=40){
-        string bg=style switch{"main"=>Blue,"flat" or "nav"=>"Transparent","line"=>White,"active"=>"#243F70","danger"=>"#FFF0F0",_=>Light};
+        string bg=style switch{"main"=>Accent,"flat" or "nav"=>"Transparent","line"=>Surface,"active"=>"#243F70","danger"=>"#FFF0F0",_=>Light};
         string fg=style switch{"main" or "active"=>White,"nav"=>"#D2E2FF","line"=>Ink,"danger"=>"#B43842",_=>Blue};
         var p=Stack(true);
         if(icon!="")p.Add(Glyph(icon,16,fg).Pad(0,0,title==""?0:9));
@@ -95,7 +124,10 @@ static class UI {
     }
     public static T Editor<T>(T e)where T:Control{
         e.FontSize=15;e.Background=B("Transparent");e.BorderThickness=new(0);e.VerticalContentAlignment=VerticalAlignment.Center;e.Height=40;
-        e.Foreground=B(Ink);return e;
+        e.Foreground=B(Ink);
+        if(e is PasswordBox pass)pass.CaretBrush=B(Ink);
+        if(e is TextBox text)text.CaretBrush=B(Ink);
+        return e;
     }
     public static Border Field(Control e,string symbol="",Button end=null){
         var g=GridOf("a,*,a");
@@ -169,18 +201,30 @@ sealed partial class MainWindow:Window{
         Closing+=(_,e)=>{if(!exit){e.Cancel=true;if(vault!=null)HideToTray();else if(!busy){exit=true;Dispatcher.BeginInvoke(Close);}}};
         Closed+=(_,_)=>{timer.Stop();tray?.Dispose();};
         timer.Tick+=(_,_)=>Tick();timer.Start();
-        Login();
+        Login();StartUpdates();
     }
     void Header(){
-        title.Children.Clear();title.Background=B(White);
-        var line=title.At(Stack(true).Pad(18));line.Add(Glyph("\uE753",17,Blue));line.Add(Txt(Brand,13,Ink,true).Pad(8));line.Add(Txt("2.0",11,Gray).Pad(9,2));
+        title.Children.Clear();title.Background=B(Surface);
+        var line=title.At(Stack(true).Pad(18));line.Add(Glyph("\uE753",17,Blue));line.Add(Txt(Brand,13,Ink,true).Pad(8));line.Add(Txt(Updates.Current.ToString(),11,Gray).Pad(9,2));
         var box=title.At(Stack(true).Pad(0,0,6),1);box.VerticalAlignment=VerticalAlignment.Center;
         WindowChrome.SetIsHitTestVisibleInChrome(box,true);
+        updateButton=box.Add(Btn("",UpdateClick,"","flat",32).Pad(0,0,8));
+        updateButton.Padding=new Thickness(9,0,9,0);PaintUpdate();
+        box.Add(Btn(Dark?L("Світла","Light"):L("Темна","Dark"),Theme,Dark?"\uE706":"\uE708","flat",32).Pad(0,0,7));
         box.Add(Btn(L("English","Українська"),Switch,"\uE774","flat",32).Pad(0,0,16));
         void Win(string icon,Action fn,string text){var b=box.Add(Btn("",fn,icon,"flat",32));b.Width=40;b.ToolTip=text;}
         Win("\uE921",()=>WindowState=WindowState.Minimized,L("Згорнути","Minimize"));
         Win("\uE922",()=>WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized,L("Розгорнути","Maximize"));
         Win("\uE8BB",Close,L("Закрити","Close"));
+    }
+    void Theme(){
+        if(busy)return;
+        Dark=!Dark;
+        Background=B(Bg);
+        var outer=(Border)Content;outer.Background=B(Bg);outer.BorderBrush=B("#CCD7E8");
+        if(vault!=null)Dashboard();else Login();
+        try{Pref.Put("theme.txt",Dark?"dark":"light");}
+        catch{Say(L("Не вдалося зберегти тему.","Could not save the theme."),true);}
     }
     void Switch(){
         if(busy)return;
